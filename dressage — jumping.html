@@ -1,0 +1,2103 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>created by VIKTORY — Route Creator</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: #000000;
+      color: #f5f5f5;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .topbar {
+      height: 54px;
+      background: #080808;
+      border-bottom: 1px solid #1f1f1f;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      color: #f9a8d4;
+      white-space: nowrap;
+    }
+
+    .brand span.sub {
+      font-weight: 400;
+      font-size: 12px;
+      color: #9ca3af;
+      background: #000000;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid #1f1f1f;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: #f9a8d4;
+      color: #1a0a12;
+      border: 1px solid #f472b6;
+      border-radius: 7px;
+      padding: 6px 11px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button:hover {
+      background: #fbcfe8;
+      border-color: #f9a8d4;
+    }
+
+    button.active {
+      background: #f472b6;
+      border-color: #f472b6;
+      color: #ffffff;
+    }
+
+    button:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .workspace {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .sidebar-tools {
+      width: 56px;
+      background: #080808;
+      border-right: 1px solid #1f1f1f;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 0;
+      gap: 10px;
+      z-index: 20;
+    }
+
+    .side-tool-wrap { position: relative; }
+
+    .side-btn {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      justify-content: center;
+      font-size: 17px;
+      border-radius: 9px;
+    }
+
+    .side-btn svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .side-flyout {
+      display: none;
+      position: absolute;
+      left: 50px;
+      top: 0;
+      background: #0a0a0a;
+      border: 1px solid #2a2a2a;
+      border-radius: 9px;
+      padding: 6px;
+      min-width: 220px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.8);
+      z-index: 50;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .side-flyout.open { display: flex; }
+
+    .flyout-option {
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #e5e7eb;
+    }
+
+    .flyout-option:hover { background: #1a1a1a; }
+    .flyout-option.selected { background: #f472b6; color: #ffffff; }
+
+    .arena-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: #000000;
+    }
+
+    .status-bar {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.85);
+      border: 1px solid #1f1f1f;
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      color: #fbcfe8;
+      pointer-events: none;
+      z-index: 10;
+      white-space: nowrap;
+    }
+
+    #arenaWrapper {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #arenaCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .zoom-badge {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      background: rgba(0, 0, 0, 0.75);
+      border: 1px solid #1f1f1f;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      color: #f9a8d4;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .sidebar-routes {
+      width: 290px;
+      background: #080808;
+      border-left: 1px solid #1f1f1f;
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .routes-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      font-weight: 600;
+      color: #f9a8d4;
+    }
+
+    #routesList {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .route-row {
+      background: #050505;
+      border: 1px solid #1f1f1f;
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+
+    .route-row.selected {
+      border-color: #f472b6;
+      background: #1a0a14;
+    }
+
+    .route-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .color-swatch {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .route-info { flex: 1; min-width: 0; }
+
+    .route-name {
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .route-time {
+      font-size: 11px;
+      color: #9ca3af;
+    }
+
+    .route-btns { display: flex; gap: 4px; }
+    .route-btns button { padding: 3px 6px; font-size: 11px; }
+
+    .route-meta {
+      display: flex;
+      gap: 6px;
+    }
+
+    .route-meta select {
+      flex: 1;
+      background: #0a0a0a;
+      color: #e5e7eb;
+      border: 1px solid #1f1f1f;
+      border-radius: 6px;
+      padding: 4px 6px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .route-meta select:focus {
+      outline: none;
+      border-color: #f472b6;
+    }
+
+    .route-duration-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: #9ca3af;
+    }
+
+    .route-duration-row input {
+      width: 90px;
+      background: #0a0a0a;
+      color: #e5e7eb;
+      border: 1px solid #1f1f1f;
+      border-radius: 6px;
+      padding: 3px 6px;
+      font-size: 11px;
+    }
+
+    .route-duration-row input:focus {
+      outline: none;
+      border-color: #f472b6;
+    }
+
+    .infinity-btn {
+      background: #1a0a14;
+      border-color: #5b1230;
+      color: #f9a8d4;
+      padding: 2px 6px;
+      font-size: 11px;
+    }
+
+    .bottom-player {
+      height: 54px;
+      background: #080808;
+      border-top: 1px solid #1f1f1f;
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    #timelineSlider {
+      flex: 1;
+      cursor: pointer;
+      accent-color: #f472b6;
+    }
+
+    .time-readout {
+      font-size: 12px;
+      color: #f9a8d4;
+      min-width: 110px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .scheme-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #000000;
+      border: 1px solid #1f1f1f;
+      border-radius: 8px;
+      padding: 3px 6px;
+    }
+
+    .scheme-bar select {
+      background: transparent;
+      color: #e5e7eb;
+      border: none;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      max-width: 160px;
+    }
+
+    .scheme-bar select:focus { outline: none; }
+
+    .scheme-bar button {
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+
+    .danger-btn {
+      background: #3b0a1e;
+      border-color: #5b1230;
+      color: #fecdd3;
+    }
+
+    .danger-btn:hover { background: #5b1230; }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      created by VIKTORY
+      <span class="sub" id="arenaLabel">Arena 20×60</span>
+    </div>
+
+    <div class="scheme-bar">
+      <select id="schemeSelect" onchange="switchScheme(this.value)" title="Выбор схемы"></select>
+      <button onclick="addScheme()" title="Новая схема">+ Схема</button>
+      <button onclick="renameScheme()" title="Переименовать схему">✎</button>
+      <button class="danger-btn" onclick="deleteScheme()" title="Удалить схему">✕</button>
+    </div>
+
+    <div class="top-actions">
+      <button id="btnUndo" onclick="undo()" disabled title="Отменить последнее действие (Ctrl+Z)">↶ Отмена</button>
+      <button id="btnRotate" onclick="toggleOrientation()" title="Повернуть плац">⟳ Поворот</button>
+      <button id="btnZoomReset" onclick="resetZoom()" title="Сбросить масштаб (0)">⤢ 100%</button>
+      <button id="btnLetters" class="active" onclick="toggleLetters()">A–C Буквы</button>
+      <button onclick="toggleCenterMarkers()">Осевая D–G</button>
+      <button id="btnSnapTop" class="active" onclick="cycleGrid()" title="Переключить сетку">Сетка: мелкая</button>
+      <button id="btnTexture" class="active" onclick="toggleSurface()">Грунт</button>
+      <button onclick="smoothActiveRoute()">〰 Сгладить</button>
+      <button onclick="exportRoutes()">↓ Экспорт (JSON)</button>
+      <button onclick="document.getElementById('importFile').click()">↑ Импорт (JSON)</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importRoutes(event)" />
+      <button onclick="toggleFullscreen()">⛶</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="sidebar-tools">
+      <div class="side-tool-wrap">
+        <button id="tool-select" class="side-btn" title="Редактировать узлы и дуги" onclick="setTool('select')">
+          <svg viewBox="0 0 24 24"><path d="M4 3l7 17 2.5-7.5L21 10z"/></svg>
+        </button>
+      </div>
+
+      <div class="side-tool-wrap">
+        <button id="tool-pen" class="side-btn active" title="Инструменты рисования" onclick="toggleSideFlyout(event, 'flyout-pen')">
+          <svg viewBox="0 0 24 24"><path d="M12 19l7-7-4-4-7 7-1 5z"/><path d="M15 8l1-1"/></svg>
+        </button>
+        <div id="flyout-pen" class="side-flyout">
+          <div id="opt-pen" class="flyout-option selected" onclick="chooseSubTool('pen')">✒ Перо Безье (Клик / Зажать)</div>
+          <div id="opt-straight" class="flyout-option" onclick="chooseSubTool('straight')">📏 Только прямые линии</div>
+          <div id="opt-sketch" class="flyout-option" onclick="chooseSubTool('sketch')">✎ Свободное рисование</div>
+        </div>
+      </div>
+
+      <div class="side-tool-wrap">
+        <button id="tool-circle" class="side-btn" title="Добавить вольт (круг)" onclick="setTool('circle')">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>
+        </button>
+      </div>
+
+      <div class="side-tool-wrap">
+        <button id="tool-barrier" class="side-btn" title="Барьер (белый отрезок с точками)" onclick="setTool('barrier')">
+          <svg viewBox="0 0 24 24"><path d="M4 8h16"/><path d="M6 8v8"/><path d="M18 8v8"/><circle cx="4" cy="8" r="1.6"/><circle cx="20" cy="8" r="1.6"/></svg>
+        </button>
+      </div>
+
+      <div class="side-tool-wrap">
+        <button id="sideSnapBtn" class="side-btn active" title="Привязка к сетке" onclick="cycleGrid()">
+          <svg viewBox="0 0 24 24"><path d="M6 4v8a6 6 0 0012 0V4"/><path d="M6 8h4"/><path d="M14 8h4"/></svg>
+        </button>
+      </div>
+
+      <div class="side-tool-wrap">
+        <button class="side-btn" title="Удалить последнюю точку" onclick="deleteLastPoint()">
+          <svg viewBox="0 0 24 24"><path d="M9 4h9a2 2 0 012 2v12a2 2 0 01-2 2H9l-5-8z"/><path d="M14 9l-4 6"/><path d="M10 9l4 6"/></svg>
+        </button>
+      </div>
+
+      <div class="side-tool-wrap">
+        <button class="side-btn" title="Очистить маршрут всадника / барьеры" onclick="clearSelectedPoints()">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <main class="arena-area">
+      <div id="activeToolBadge" class="status-bar">Перо: Клик — прямая, Зажать и потянуть — дуга</div>
+      <div id="arenaWrapper">
+        <canvas id="arenaCanvas"></canvas>
+        <div id="zoomBadge" class="zoom-badge">100%</div>
+      </div>
+    </main>
+
+    <aside class="sidebar-routes">
+      <div class="routes-header">
+        <span>Всадники</span>
+        <button onclick="addRoute()">+ Добавить всадника</button>
+      </div>
+      <button class="danger-btn" style="width:100%" onclick="clearAllRiders()" title="Удалить всех всадников из текущей схемы">Удалить всех всадников</button>
+      <div id="routesList"></div>
+    </aside>
+  </div>
+
+  <footer class="bottom-player">
+    <button onclick="togglePlay()"><span id="playIcon">▶</span></button>
+    <button onclick="resetPlayback()">⏮</button>
+    <input type="range" id="timelineSlider" min="0" max="1000000" step="0.01" value="0" oninput="onScrub(this.value)" />
+    <span id="timeReadout" class="time-readout">0:00 / 0:00</span>
+  </footer>
+
+  <script>
+    const canvas = document.getElementById('arenaCanvas');
+    const ctx = canvas.getContext('2d');
+    const wrapper = document.getElementById('arenaWrapper');
+
+    function withAlpha(hex, alpha) {
+      if (!hex || hex[0] !== '#') return hex;
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    // ===== Зум =====
+    let zoom = 1;
+    const MIN_ZOOM = 0.5;
+    const MAX_ZOOM = 4;
+    let panX = 0;
+    let panY = 0;
+
+    function worldToScreen(wx, wy) {
+      return {
+        x: (wx - wrapper.clientWidth / 2) * zoom + wrapper.clientWidth / 2 + panX,
+        y: (wy - wrapper.clientHeight / 2) * zoom + wrapper.clientHeight / 2 + panY
+      };
+    }
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - wrapper.clientWidth / 2 - panX) / zoom + wrapper.clientWidth / 2,
+        y: (sy - wrapper.clientHeight / 2 - panY) / zoom + wrapper.clientHeight / 2
+      };
+    }
+    function resetZoom() {
+      zoom = 1; panX = 0; panY = 0;
+      updateZoomBadge();
+      draw();
+    }
+    function updateZoomBadge() {
+      const badge = document.getElementById('zoomBadge');
+      if (badge) badge.textContent = Math.round(zoom * 100) + '%';
+    }
+
+    wrapper.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const before = screenToWorld(sx, sy);
+
+      const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+      const newZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom * factor));
+      if (newZoom === zoom) return;
+
+      zoom = newZoom;
+      const after = screenToWorld(sx, sy);
+      panX += (after.x - before.x) * zoom;
+      panY += (after.y - before.y) * zoom;
+
+      updateZoomBadge();
+      draw();
+    }, { passive: false });
+
+    // ===== Текстура грунта =====
+    const groundCanvas = document.createElement('canvas');
+    groundCanvas.width = 200;
+    groundCanvas.height = 200;
+    const gctx = groundCanvas.getContext('2d');
+
+    gctx.fillStyle = '#7a4a26';
+    gctx.fillRect(0, 0, 200, 200);
+
+    for (let i = 0; i < 40; i++) {
+      const x = Math.random() * 200;
+      const y = Math.random() * 200;
+      const r = 18 + Math.random() * 45;
+      const grad = gctx.createRadialGradient(x, y, 0, x, y, r);
+      const warm = Math.random() > 0.5;
+      if (warm) {
+        grad.addColorStop(0, 'rgba(196, 132, 74, 0.18)');
+        grad.addColorStop(1, 'rgba(196, 132, 74, 0)');
+      } else {
+        grad.addColorStop(0, 'rgba(74, 40, 18, 0.22)');
+        grad.addColorStop(1, 'rgba(74, 40, 18, 0)');
+      }
+      gctx.fillStyle = grad;
+      gctx.beginPath();
+      gctx.arc(x, y, r, 0, Math.PI * 2);
+      gctx.fill();
+    }
+
+    for (let i = 0; i < 2600; i++) {
+      const x = Math.random() * 200;
+      const y = Math.random() * 200;
+      const bright = Math.random();
+      if (bright > 0.72) {
+        gctx.fillStyle = 'rgba(226, 178, 122, 0.22)';
+      } else if (bright > 0.42) {
+        gctx.fillStyle = 'rgba(120, 72, 36, 0.20)';
+      } else {
+        gctx.fillStyle = 'rgba(56, 30, 12, 0.18)';
+      }
+      const s = Math.random() > 0.85 ? 3 : 2;
+      gctx.fillRect(x, y, s, s);
+    }
+
+    for (let i = 0; i < 30; i++) {
+      gctx.strokeStyle = 'rgba(62, 34, 14, 0.08)';
+      gctx.lineWidth = 1.5;
+      gctx.beginPath();
+      const y = Math.random() * 200;
+      gctx.moveTo(0, y);
+      gctx.lineTo(200, y + (Math.random() * 12 - 6));
+      gctx.stroke();
+    }
+
+    const groundPattern = ctx.createPattern(groundCanvas, 'repeat');
+
+    const pastelColors = [
+      '#f9a8d4', '#93c5fd', '#86efac', '#fde047',
+      '#d8b4fe', '#fdba74', '#67e8f9', '#fda4af'
+    ];
+
+    const GAITS = [
+      { value: 'walk',     label: 'Шаг',        factor: 0.80 },
+      { value: 'trot',     label: 'Рысь',       factor: 1.10 },
+      { value: 'canter',   label: 'Галоп',      factor: 1.60 },
+      { value: 'reinback', label: 'Осаживание', factor: 0.50 }
+    ];
+    const SPEEDS = [
+      { value: 'collected', label: 'Собранная',   factor: 0.65 },
+      { value: 'working',   label: 'Рабочая',     factor: 1.00 },
+      { value: 'extended',  label: 'Расширенная', factor: 1.45 }
+    ];
+
+    function gaitFactor(v) {
+      const g = GAITS.find(x => x.value === v);
+      return g ? g.factor : 1;
+    }
+    function speedFactor(v) {
+      const s = SPEEDS.find(x => x.value === v);
+      return s ? s.factor : 1;
+    }
+
+    let gridMode = 'fine';
+    function gridIsSnap() { return gridMode !== 'none'; }
+
+    let activeTool = 'pen';
+    let useTexturedArena = true;
+    let showDressageLetters = true;
+    let showCenterMarkers = true;
+    let isPlaying = false;
+    let progressSec = 0;
+    let lastFrameTime = null;
+
+    let orientation = 'vertical';
+
+    let dragState = null;
+    let isFreehandDrawing = false;
+    let rawSketchPoints = [];
+    let downInfo = null;
+
+    // Барьеры: массив массивов точек {x,y} в нормализованных координатах
+    let schemes = [
+      {
+        id: 'scheme-default',
+        name: 'Схема 1',
+        barriers: [],
+        routes: [
+          {
+            id: 1,
+            name: 'Всадник 1',
+            color: pastelColors[0],
+            visible: true,
+            duration: 28,
+            infinite: false,
+            gait: 'walk',
+            speed: 'working',
+            points: [
+              { x: 0.50, y: 0.00, inX: 0, inY: 0, outX: 0, outY: 0 },
+              { x: 0.50, y: 0.35, inX: 0, inY: 0, outX: 0, outY: 0 },
+              { x: 0.25, y: 0.50, inX: 0, inY: -0.08, outX: 0, outY: 0.08 },
+              { x: 0.50, y: 0.65, inX: -0.14, inY: 0, outX: 0.14, outY: 0 },
+              { x: 0.75, y: 0.50, inX: 0, inY: 0.08, outX: 0, outY: -0.08 },
+              { x: 0.50, y: 0.35, inX: 0, inY: 0, outX: 0, outY: 0 },
+              { x: 0.50, y: 1.00, inX: 0, inY: 0, outX: 0, outY: 0 }
+            ]
+          }
+        ]
+      }
+    ];
+
+    let activeSchemeId = 'scheme-default';
+    let selectedRouteId = 1;
+
+    let undoStack = [];
+    const UNDO_LIMIT = 40;
+
+    function getActiveScheme() {
+      return schemes.find(s => s.id === activeSchemeId) || schemes[0];
+    }
+    function getRoutes() {
+      const scheme = getActiveScheme();
+      return scheme ? scheme.routes : [];
+    }
+    function getBarriers() {
+      const scheme = getActiveScheme();
+      if (!scheme) return [];
+      if (!Array.isArray(scheme.barriers)) scheme.barriers = [];
+      return scheme.barriers;
+    }
+    function getSelectedRoute() {
+      return getRoutes().find(r => r.id === selectedRouteId) || null;
+    }
+
+    function snapshotState() {
+      const scheme = getActiveScheme();
+      if (!scheme) return null;
+      return JSON.stringify({ schemeId: scheme.id, routes: scheme.routes, barriers: scheme.barriers || [], selectedRouteId });
+    }
+    function pushUndo() {
+      const snap = snapshotState();
+      if (!snap) return;
+      if (undoStack.length && undoStack[undoStack.length - 1] === snap) return;
+      undoStack.push(snap);
+      if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+      updateUndoButton();
+    }
+    function updateUndoButton() {
+      const btn = document.getElementById('btnUndo');
+      if (btn) btn.disabled = undoStack.length === 0;
+    }
+    function undo() {
+      if (!undoStack.length) return;
+      const last = undoStack.pop();
+      try {
+        const parsed = JSON.parse(last);
+        const scheme = schemes.find(s => s.id === parsed.schemeId) || getActiveScheme();
+        if (scheme) {
+          scheme.routes = parsed.routes;
+          scheme.barriers = parsed.barriers || [];
+          activeSchemeId = scheme.id;
+        }
+        if (parsed.selectedRouteId !== undefined) selectedRouteId = parsed.selectedRouteId;
+        renderSchemeSelect();
+        renderRoutesList();
+        updateTimelineRange();
+        draw();
+      } catch (err) { console.warn(err); }
+      updateUndoButton();
+    }
+
+    function renderSchemeSelect() {
+      const sel = document.getElementById('schemeSelect');
+      if (!sel) return;
+      sel.innerHTML = '';
+      schemes.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.id;
+        opt.textContent = s.name;
+        if (s.id === activeSchemeId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+    function switchScheme(id) {
+      if (id === activeSchemeId) return;
+      activeSchemeId = id;
+      const scheme = getActiveScheme();
+      if (scheme && scheme.routes.length) {
+        if (!scheme.routes.find(r => r.id === selectedRouteId)) selectedRouteId = scheme.routes[0].id;
+      } else selectedRouteId = null;
+      renderSchemeSelect();
+      renderRoutesList();
+      updateTimelineRange();
+      draw();
+    }
+    function addScheme() {
+      pushUndo();
+      const id = 'scheme-' + Date.now();
+      const num = schemes.length + 1;
+      schemes.push({ id, name: `Схема ${num}`, routes: [], barriers: [] });
+      activeSchemeId = id;
+      selectedRouteId = null;
+      renderSchemeSelect();
+      renderRoutesList();
+      updateTimelineRange();
+      draw();
+    }
+    function renameScheme() {
+      const scheme = getActiveScheme();
+      if (!scheme) return;
+      const next = prompt('Название схемы:', scheme.name);
+      if (next && next.trim()) { pushUndo(); scheme.name = next.trim(); renderSchemeSelect(); }
+    }
+    function deleteScheme() {
+      if (schemes.length === 1) { alert('Нельзя удалить единственную схему'); return; }
+      const scheme = getActiveScheme();
+      if (!scheme) return;
+      if (!confirm(`Удалить схему "${scheme.name}"?`)) return;
+      pushUndo();
+      schemes = schemes.filter(s => s.id !== scheme.id);
+      activeSchemeId = schemes[0].id;
+      const first = getActiveScheme();
+      selectedRouteId = first && first.routes.length ? first.routes[0].id : null;
+      renderSchemeSelect();
+      renderRoutesList();
+      updateTimelineRange();
+      draw();
+    }
+    function clearAllRiders() {
+      const scheme = getActiveScheme();
+      if (!scheme || !scheme.routes.length) return;
+      pushUndo();
+      scheme.routes = [];
+      selectedRouteId = null;
+      renderRoutesList();
+      updateTimelineRange();
+      draw();
+    }
+
+    function getPerimeterLetters() {
+      if (orientation === 'vertical') {
+        return [
+          { label: 'A', u: 0.5, v: 0, side: 'top' },
+          { label: 'C', u: 0.5, v: 1, side: 'bottom' },
+          { label: 'F', u: 0, v: 1 / 10, side: 'left' },
+          { label: 'P', u: 0, v: 3 / 10, side: 'left' },
+          { label: 'B', u: 0, v: 5 / 10, side: 'left' },
+          { label: 'R', u: 0, v: 7 / 10, side: 'left' },
+          { label: 'M', u: 0, v: 9 / 10, side: 'left' },
+          { label: 'K', u: 1, v: 1 / 10, side: 'right' },
+          { label: 'V', u: 1, v: 3 / 10, side: 'right' },
+          { label: 'E', u: 1, v: 5 / 10, side: 'right' },
+          { label: 'S', u: 1, v: 7 / 10, side: 'right' },
+          { label: 'H', u: 1, v: 9 / 10, side: 'right' }
+        ];
+      } else {
+        return [
+          { label: 'A', u: 0, v: 0.5, side: 'left' },
+          { label: 'C', u: 1, v: 0.5, side: 'right' },
+          { label: 'F', u: 1 / 10, v: 0, side: 'top' },
+          { label: 'P', u: 3 / 10, v: 0, side: 'top' },
+          { label: 'B', u: 5 / 10, v: 0, side: 'top' },
+          { label: 'R', u: 7 / 10, v: 0, side: 'top' },
+          { label: 'M', u: 9 / 10, v: 0, side: 'top' },
+          { label: 'K', u: 1 / 10, v: 1, side: 'bottom' },
+          { label: 'V', u: 3 / 10, v: 1, side: 'bottom' },
+          { label: 'E', u: 5 / 10, v: 1, side: 'bottom' },
+          { label: 'S', u: 7 / 10, v: 1, side: 'bottom' },
+          { label: 'H', u: 9 / 10, v: 1, side: 'bottom' }
+        ];
+      }
+    }
+
+    function getCenterLineLetters() {
+      if (orientation === 'vertical') {
+        return [
+          { label: 'D', u: 0.5, v: 1 / 10 },
+          { label: 'L', u: 0.5, v: 3 / 10 },
+          { label: 'X', u: 0.5, v: 5 / 10 },
+          { label: 'I', u: 0.5, v: 7 / 10 },
+          { label: 'G', u: 0.5, v: 9 / 10 }
+        ];
+      } else {
+        return [
+          { label: 'D', u: 1 / 10, v: 0.5 },
+          { label: 'L', u: 3 / 10, v: 0.5 },
+          { label: 'X', u: 5 / 10, v: 0.5 },
+          { label: 'I', u: 7 / 10, v: 0.5 },
+          { label: 'G', u: 9 / 10, v: 0.5 }
+        ];
+      }
+    }
+
+    function rotateRoutePointsOnToggle(routes) {
+      const oldVertical = orientation === 'vertical';
+      routes.forEach(route => {
+        route.points = route.points.map(pt => {
+          let x, y, inX, inY, outX, outY;
+          if (oldVertical) {
+            const px = pt.x * 20;
+            const py = pt.y * 60;
+            const nx = 60 - py;
+            const ny = px;
+            x = nx / 60;
+            y = ny / 20;
+            const inPx = (pt.inX || 0) * 20;
+            const inPy = (pt.inY || 0) * 60;
+            const outPx = (pt.outX || 0) * 20;
+            const outPy = (pt.outY || 0) * 60;
+            inX = (-inPy) / 60;
+            inY = (inPx) / 20;
+            outX = (-outPy) / 60;
+            outY = (outPx) / 20;
+          } else {
+            const px = pt.x * 60;
+            const py = pt.y * 20;
+            const nx = py;
+            const ny = 60 - px;
+            x = nx / 20;
+            y = ny / 60;
+            const inPx = (pt.inX || 0) * 60;
+            const inPy = (pt.inY || 0) * 20;
+            const outPx = (pt.outX || 0) * 60;
+            const outPy = (pt.outY || 0) * 20;
+            inX = (inPy) / 20;
+            inY = (-inPx) / 60;
+            outX = (outPy) / 20;
+            outY = (-outPx) / 60;
+          }
+          return { x, y, inX, inY, outX, outY };
+        });
+      });
+    }
+
+    function rotateBarriersOnToggle(barriers) {
+      const oldVertical = orientation === 'vertical';
+      for (let i = 0; i < barriers.length; i++) {
+        barriers[i] = barriers[i].map(pt => {
+          if (oldVertical) {
+            const px = pt.x * 20;
+            const py = pt.y * 60;
+            const nx = 60 - py;
+            const ny = px;
+            return { x: nx / 60, y: ny / 20 };
+          } else {
+            const px = pt.x * 60;
+            const py = pt.y * 20;
+            const nx = py;
+            const ny = 60 - px;
+            return { x: nx / 20, y: ny / 60 };
+          }
+        });
+      }
+    }
+
+    function toggleOrientation() {
+      pushUndo();
+      rotateRoutePointsOnToggle(getRoutes());
+      rotateBarriersOnToggle(getBarriers());
+      orientation = orientation === 'vertical' ? 'horizontal' : 'vertical';
+      const lbl = document.getElementById('arenaLabel');
+      if (lbl) lbl.textContent = orientation === 'vertical' ? 'Arena 20×60' : 'Arena 60×20';
+      updateTimelineRange();
+      draw();
+    }
+
+    function getArenaGeometry() {
+      const fullW = wrapper.clientWidth;
+      const fullH = wrapper.clientHeight;
+      const cardPad = 16;
+      const maxOuterH = Math.max(300, fullH - cardPad * 2);
+      const maxOuterW = Math.max(220, fullW - cardPad * 2);
+
+      const outerAspect = orientation === 'vertical' ? 0.68 : 1.45;
+
+      let outerH = maxOuterH * 0.96;
+      let outerW = outerH * outerAspect;
+      if (outerW > maxOuterW * 0.96) {
+        outerW = maxOuterW * 0.96;
+        outerH = outerW / outerAspect;
+      }
+
+      const outerX = Math.round((fullW - outerW) / 2);
+      const outerY = Math.round((fullH - outerH) / 2);
+
+      const boxAspect = orientation === 'vertical' ? (20 / 60) : (60 / 20);
+
+      let boxH = outerH * 0.80;
+      let boxW = boxH * boxAspect;
+      if (boxW > outerW * 0.70) {
+        boxW = outerW * 0.70;
+        boxH = boxW / boxAspect;
+      }
+
+      const boxX = Math.round(outerX + (outerW - boxW) / 2);
+      const boxY = Math.round(outerY + (outerH - boxH) / 2);
+
+      const marginX = boxW * 0.42;
+      const marginY = boxH * 0.11;
+
+      const minNormX = -marginX / boxW;
+      const maxNormX = 1 + marginX / boxW;
+      const minNormY = -marginY / boxH;
+      const maxNormY = 1 + marginY / boxH;
+
+      return {
+        fullW, fullH,
+        outer: { x: outerX, y: outerY, w: Math.round(outerW), h: Math.round(outerH) },
+        box: { x: boxX, y: boxY, w: Math.round(boxW), h: Math.round(boxH) },
+        boundsNorm: { minX: minNormX, maxX: maxNormX, minY: minNormY, maxY: maxNormY }
+      };
+    }
+
+    function toWorld(nx, ny, box) {
+      return { x: box.x + nx * box.w, y: box.y + ny * box.h };
+    }
+    function toScreen(nx, ny, box) {
+      const w = toWorld(nx, ny, box);
+      return worldToScreen(w.x, w.y);
+    }
+    function toNormScreen(sx, sy, geo) {
+      const w = screenToWorld(sx, sy);
+      const nx = (w.x - geo.box.x) / geo.box.w;
+      const ny = (w.y - geo.box.y) / geo.box.h;
+      return {
+        x: Math.max(geo.boundsNorm.minX, Math.min(geo.boundsNorm.maxX, nx)),
+        y: Math.max(geo.boundsNorm.minY, Math.min(geo.boundsNorm.maxY, ny))
+      };
+    }
+
+    function resizeCanvas() {
+      const rect = wrapper.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function alignCoords(nx, ny) {
+      if (!gridIsSnap()) return { x: nx, y: ny };
+      const gx = gridMode === 'fine' ? 8 : 4;
+      const gy = gridMode === 'fine' ? 20 : 10;
+      let ax = Math.round(nx * gx) / gx;
+      let ay = Math.round(ny * gy) / gy;
+      if (Math.abs(nx - 0.5) < 0.045) ax = 0.5;
+      return { x: ax, y: ay };
+    }
+
+    function cycleGrid() {
+      if (gridMode === 'fine') gridMode = 'base';
+      else if (gridMode === 'base') gridMode = 'none';
+      else gridMode = 'fine';
+
+      const btn = document.getElementById('btnSnapTop');
+      const side = document.getElementById('sideSnapBtn');
+
+      if (gridMode === 'fine') {
+        btn.textContent = 'Сетка: мелкая';
+        btn.classList.add('active');
+        side.classList.add('active');
+      } else if (gridMode === 'base') {
+        btn.textContent = 'Сетка: базовая';
+        btn.classList.add('active');
+        side.classList.add('active');
+      } else {
+        btn.textContent = 'Сетка: ВЫКЛ';
+        btn.classList.remove('active');
+        side.classList.remove('active');
+      }
+      draw();
+    }
+
+    function simplifyPoints(pts, tolerance = 0.025) {
+      if (pts.length <= 2) return pts;
+      let maxDist = 0, index = 0;
+      const first = pts[0], last = pts[pts.length - 1];
+      for (let i = 1; i < pts.length - 1; i++) {
+        const d = pointToSegmentDist(pts[i], first, last);
+        if (d > maxDist) { maxDist = d; index = i; }
+      }
+      if (maxDist > tolerance) {
+        const left = simplifyPoints(pts.slice(0, index + 1), tolerance);
+        const right = simplifyPoints(pts.slice(index), tolerance);
+        return left.slice(0, -1).concat(right);
+      }
+      return [first, last];
+    }
+    function pointToSegmentDist(p, v, w) {
+      const l2 = (v.x - w.x) ** 2 + (v.y - w.y) ** 2;
+      if (l2 === 0) return Math.hypot(p.x - v.x, p.y - v.y);
+      let t = ((p.x - v.x) * (w.x - v.x) + (p.y - v.y) * (w.y - v.y)) / l2;
+      t = Math.max(0, Math.min(1, t));
+      return Math.hypot(p.x - (v.x + t * (w.x - v.x)), p.y - (v.y + t * (w.y - v.y)));
+    }
+
+    function buildUniformBezierPolyline(points, box, samplesPerSegment = 60) {
+      if (points.length === 0) return [];
+      if (points.length === 1) {
+        const p = toScreen(points[0].x, points[0].y, box);
+        return [{ x: p.x, y: p.y, dist: 0 }];
+      }
+      const rawSamples = [];
+      let totalDist = 0;
+      for (let i = 0; i < points.length - 1; i++) {
+        const p0 = points[i], p1 = points[i + 1];
+        const s0 = toScreen(p0.x, p0.y, box);
+        const c1 = toScreen(p0.x + (p0.outX || 0), p0.y + (p0.outY || 0), box);
+        const c2 = toScreen(p1.x + (p1.inX || 0), p1.y + (p1.inY || 0), box);
+        const s3 = toScreen(p1.x, p1.y, box);
+        const isStraight =
+          Math.abs(p0.outX || 0) < 1e-5 && Math.abs(p0.outY || 0) < 1e-5 &&
+          Math.abs(p1.inX || 0) < 1e-5 && Math.abs(p1.inY || 0) < 1e-5;
+        const steps = isStraight ? 16 : samplesPerSegment;
+        const startStep = i === 0 ? 0 : 1;
+        for (let step = startStep; step <= steps; step++) {
+          const t = step / steps;
+          let x, y;
+          if (isStraight) {
+            x = s0.x + (s3.x - s0.x) * t;
+            y = s0.y + (s3.y - s0.y) * t;
+          } else {
+            const mt = 1 - t, mt2 = mt * mt, mt3 = mt2 * mt;
+            const t2 = t * t, t3 = t2 * t;
+            x = mt3 * s0.x + 3 * mt2 * t * c1.x + 3 * mt * t2 * c2.x + t3 * s3.x;
+            y = mt3 * s0.y + 3 * mt2 * t * c1.y + 3 * mt * t2 * c2.y + t3 * s3.y;
+          }
+          if (rawSamples.length > 0) {
+            const prev = rawSamples[rawSamples.length - 1];
+            totalDist += Math.hypot(x - prev.x, y - prev.y);
+          }
+          rawSamples.push({ x, y, dist: totalDist });
+        }
+      }
+      return rawSamples;
+    }
+
+    function getPoseAtProgress(polyline, prog) {
+      if (polyline.length === 0) return null;
+      if (polyline.length === 1) return { x: polyline[0].x, y: polyline[0].y, angle: -Math.PI / 2 };
+      const totalLength = polyline[polyline.length - 1].dist;
+      if (totalLength === 0) return { x: polyline[0].x, y: polyline[0].y, angle: -Math.PI / 2 };
+      const clamped = Math.max(0, Math.min(1, prog));
+      const targetDist = clamped * totalLength;
+      let low = 0, high = polyline.length - 1;
+      while (low < high - 1) {
+        const mid = (low + high) >> 1;
+        if (polyline[mid].dist <= targetDist) low = mid; else high = mid;
+      }
+      const pA = polyline[low], pB = polyline[high];
+      const segLen = pB.dist - pA.dist;
+      const localT = segLen > 0 ? (targetDist - pA.dist) / segLen : 0;
+      const x = pA.x + (pB.x - pA.x) * localT;
+      const y = pA.y + (pB.y - pA.y) * localT;
+      const angle = Math.atan2(pB.y - pA.y, pB.x - pA.x);
+      return { x, y, angle };
+    }
+
+    function drawNavigatorArrow(x, y, angle, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      const s = Math.max(0.85, Math.min(1.3, zoom));
+      ctx.scale(s, s);
+      ctx.fillStyle = 'rgba(0,0,0,0.30)';
+      ctx.beginPath();
+      ctx.moveTo(15, 2); ctx.lineTo(-10, 11); ctx.lineTo(-5, 2); ctx.lineTo(-10, -7);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = color;
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 1.8;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(14, 0); ctx.lineTo(-10, 9.5); ctx.lineTo(-5.5, 0); ctx.lineTo(-10, -9.5);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawTriangleHandle(x, y, angle) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.beginPath();
+      ctx.moveTo(6, 0); ctx.lineTo(-4.5, 4.5); ctx.lineTo(-4.5, -4.5);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      ctx.fill();
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = '#f9a8d4';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawDressageMarkers(box) {
+      if (!showDressageLetters) return;
+
+      const perimeterLetters = getPerimeterLetters();
+      const centerLineLetters = getCenterLineLetters();
+
+      ctx.save();
+      ctx.setLineDash([7, 6]);
+      ctx.strokeStyle = 'rgba(25, 12, 4, 0.45)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      if (orientation === 'vertical') {
+        const a = toScreen(0.5, 0, box);
+        const b = toScreen(0.5, 1, box);
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+      } else {
+        const a = toScreen(0, 0.5, box);
+        const b = toScreen(1, 0.5, box);
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      perimeterLetters.forEach(item => {
+        const p = toScreen(item.u, item.v, box);
+        let lx = p.x, ly = p.y;
+        const offset = 16 * zoom;
+        if (item.side === 'left') lx -= offset;
+        if (item.side === 'right') lx += offset;
+        if (item.side === 'top') ly -= offset;
+        if (item.side === 'bottom') ly += offset;
+
+        ctx.fillStyle = '#1a0f06';
+        ctx.fillRect(p.x - 3, p.y - 3, 6, 6);
+
+        ctx.font = '700 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(lx - 9, ly - 9, 18, 18, 4);
+        else ctx.rect(lx - 9, ly - 9, 18, 18);
+        ctx.fill();
+
+        ctx.fillStyle = (item.label === 'A' || item.label === 'C') ? '#be185d' : '#1a0f06';
+        ctx.fillText(item.label, lx, ly);
+      });
+
+      if (showCenterMarkers) {
+        centerLineLetters.forEach(item => {
+          const p = toScreen(item.u, item.v, box);
+          ctx.fillStyle = '#1a0f06';
+          ctx.fillRect(p.x - 2.5, p.y - 2.5, 5, 5);
+          ctx.fillStyle = 'rgba(25, 14, 6, 0.90)';
+          ctx.font = '700 11px sans-serif';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(item.label, p.x + 7, p.y);
+        });
+      }
+    }
+
+    function drawBarriers(box) {
+      const barriers = getBarriers();
+      barriers.forEach((barrier, bIdx) => {
+        if (!barrier || barrier.length === 0) return;
+        if (barrier.length >= 2) {
+          ctx.beginPath();
+          barrier.forEach((pt, idx) => {
+            const sp = toScreen(pt.x, pt.y, box);
+            idx === 0 ? ctx.moveTo(sp.x, sp.y) : ctx.lineTo(sp.x, sp.y);
+          });
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 4;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+        }
+        // Точки на концах
+        barrier.forEach((pt, idx) => {
+          const sp = toScreen(pt.x, pt.y, box);
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, 5, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = '#000000';
+          ctx.stroke();
+        });
+      });
+    }
+
+    function draw() {
+      const geo = getArenaGeometry();
+      const { outer, box } = geo;
+      const dpr = window.devicePixelRatio || 1;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, geo.fullW, geo.fullH);
+
+      const cx = wrapper.clientWidth / 2;
+      const cy = wrapper.clientHeight / 2;
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.translate(cx + panX, cy + panY);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-cx, -cy);
+
+      if (useTexturedArena) {
+        ctx.fillStyle = groundPattern;
+        ctx.fillRect(outer.x, outer.y, outer.w, outer.h);
+      } else {
+        ctx.fillStyle = '#0a0a0a';
+        ctx.fillRect(outer.x, outer.y, outer.w, outer.h);
+      }
+
+      if (gridMode !== 'none') {
+        const cols = gridMode === 'fine' ? 8 : 4;
+        const rows = gridMode === 'fine' ? 20 : 10;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(box.x, box.y, box.w, box.h);
+        ctx.clip();
+
+        for (let c = 0; c <= cols; c++) {
+          const nx = c / cols;
+          const gx = box.x + nx * box.w;
+          const isCenter = Math.abs(nx - 0.5) < 0.001;
+          ctx.beginPath();
+          ctx.moveTo(gx, box.y);
+          ctx.lineTo(gx, box.y + box.h);
+          ctx.strokeStyle = isCenter ? 'rgba(0, 0, 0, 0.45)' : 'rgba(0, 0, 0, 0.16)';
+          ctx.lineWidth = (isCenter ? 1.4 : 1) / zoom;
+          ctx.stroke();
+        }
+        for (let r = 0; r <= rows; r++) {
+          const ny = r / rows;
+          const gy = box.y + ny * box.h;
+          const isCenter = Math.abs(ny - 0.5) < 0.001;
+          ctx.beginPath();
+          ctx.moveTo(box.x, gy);
+          ctx.lineTo(box.x + box.w, gy);
+          ctx.strokeStyle = isCenter ? 'rgba(0, 0, 0, 0.50)' : 'rgba(0, 0, 0, 0.16)';
+          ctx.lineWidth = (isCenter ? 1.5 : 1) / zoom;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      ctx.strokeStyle = useTexturedArena ? '#5a3218' : '#5b1230';
+      ctx.lineWidth = 3 / zoom;
+      ctx.strokeRect(outer.x + 1.5 / zoom, outer.y + 1.5 / zoom, outer.w - 3 / zoom, outer.h - 3 / zoom);
+
+      ctx.strokeStyle = useTexturedArena ? '#3b1e0c' : '#e5e7eb';
+      ctx.lineWidth = 2.4 / zoom;
+      ctx.strokeRect(box.x, box.y, box.w, box.h);
+
+      ctx.restore();
+
+      drawDressageMarkers(box);
+
+      // Барьеры (под маршрутами)
+      drawBarriers(box);
+
+      if (isFreehandDrawing && rawSketchPoints.length > 1) {
+        const activeRoute = getSelectedRoute();
+        ctx.beginPath();
+        rawSketchPoints.forEach((p, idx) => {
+          const sp = toScreen(p.x, p.y, box);
+          idx === 0 ? ctx.moveTo(sp.x, sp.y) : ctx.lineTo(sp.x, sp.y);
+        });
+        ctx.strokeStyle = activeRoute ? withAlpha(activeRoute.color, 0.6) : 'rgba(249, 168, 212, 0.6)';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([4, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // ===== Проход 1: линии, узлы, ручки =====
+      getRoutes().forEach(route => {
+        if (!route.visible || route.points.length === 0) return;
+        const isSelected = route.id === selectedRouteId;
+        const polyline = buildUniformBezierPolyline(route.points, box);
+
+        if (polyline.length > 1) {
+          ctx.beginPath();
+          polyline.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+          ctx.strokeStyle = withAlpha(route.color, isSelected ? 0.78 : 0.55);
+          ctx.lineWidth = isSelected ? 6 : 4.5;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+        }
+
+        if (isSelected) {
+          route.points.forEach(pt => {
+            const anchor = toScreen(pt.x, pt.y, box);
+            const hasIn = Math.abs(pt.inX || 0) > 1e-4 || Math.abs(pt.inY || 0) > 1e-4;
+            const hasOut = Math.abs(pt.outX || 0) > 1e-4 || Math.abs(pt.outY || 0) > 1e-4;
+            if (hasIn || hasOut) {
+              const hIn = toScreen(pt.x + (pt.inX || 0), pt.y + (pt.inY || 0), box);
+              const hOut = toScreen(pt.x + (pt.outX || 0), pt.y + (pt.outY || 0), box);
+              ctx.save();
+              ctx.setLineDash([5, 4]);
+              ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+              ctx.lineWidth = 1.2;
+              ctx.beginPath();
+              if (hasIn) { ctx.moveTo(anchor.x, anchor.y); ctx.lineTo(hIn.x, hIn.y); }
+              if (hasOut) { ctx.moveTo(anchor.x, anchor.y); ctx.lineTo(hOut.x, hOut.y); }
+              ctx.stroke();
+              ctx.restore();
+              if (hasIn) drawTriangleHandle(hIn.x, hIn.y, Math.atan2(hIn.y - anchor.y, hIn.x - anchor.x));
+              if (hasOut) drawTriangleHandle(hOut.x, hOut.y, Math.atan2(hOut.y - anchor.y, hOut.x - anchor.x));
+            }
+            ctx.beginPath();
+            ctx.arc(anchor.x, anchor.y, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#f472b6';
+            ctx.fill();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+          });
+        }
+      });
+
+      // ===== Проход 2: стрелки поверх всех линий =====
+      getRoutes().forEach(route => {
+        if (!route.visible || route.points.length === 0) return;
+        const polyline = buildUniformBezierPolyline(route.points, box);
+        const totalDur = effectiveDurationSec(route);
+        const eff = gaitFactor(route.gait) * speedFactor(route.speed);
+        let routeProg;
+        if (route.infinite) {
+          const cyc = ((progressSec * eff) % totalDur) / totalDur;
+          routeProg = cyc;
+        } else {
+          routeProg = Math.max(0, Math.min(1, (progressSec * eff) / totalDur));
+        }
+        const pose = getPoseAtProgress(polyline, routeProg);
+        if (pose) drawNavigatorArrow(pose.x, pose.y, pose.angle, route.color);
+      });
+    }
+
+    // ==== Взаимодействие ====
+    canvas.addEventListener('mousedown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const geo = getArenaGeometry();
+      const { box } = geo;
+
+      downInfo = { mx, my };
+
+      // Барьер
+      if (activeTool === 'barrier') {
+        const bTL = toScreen(0, 0, box);
+        const bBR = toScreen(1, 1, box);
+        if (mx < bTL.x || mx > bBR.x || my < bTL.y || my > bBR.y) return;
+
+        // Проверка клика по существующим концам барьеров — удалить
+        const barriers = getBarriers();
+        for (let bi = 0; bi < barriers.length; bi++) {
+          const barrier = barriers[bi];
+          for (let pi = 0; pi < barrier.length; pi++) {
+            const sp = toScreen(barrier[pi].x, barrier[pi].y, box);
+            if (Math.hypot(mx - sp.x, my - sp.y) < 10) {
+              pushUndo();
+              barrier.splice(pi, 1);
+              if (barrier.length === 0) barriers.splice(bi, 1);
+              draw();
+              return;
+            }
+          }
+        }
+
+        // Добавляем новую точку барьера: если есть незавершённый (последний с 1 точкой) — продолжаем, иначе новый
+        pushUndo();
+        const rawNorm = toNormScreen(mx, my, geo);
+        const aligned = alignCoords(rawNorm.x, rawNorm.y);
+        const newPt = { x: aligned.x, y: aligned.y };
+
+        if (barriers.length > 0 && barriers[barriers.length - 1].length === 1) {
+          barriers[barriers.length - 1].push(newPt);
+        } else {
+          barriers.push([newPt]);
+        }
+        draw();
+        return;
+      }
+
+      const activeRoute = getSelectedRoute();
+      if (!activeRoute) return;
+
+      for (let i = 0; i < activeRoute.points.length; i++) {
+        const pt = activeRoute.points[i];
+        if (Math.abs(pt.inX || 0) > 1e-4 || Math.abs(pt.inY || 0) > 1e-4) {
+          const hIn = toScreen(pt.x + pt.inX, pt.y + pt.inY, box);
+          if (Math.hypot(mx - hIn.x, my - hIn.y) < 11) {
+            pushUndo();
+            dragState = { type: 'handleIn', route: activeRoute, index: i, symmetric: !e.altKey };
+            return;
+          }
+        }
+        if (Math.abs(pt.outX || 0) > 1e-4 || Math.abs(pt.outY || 0) > 1e-4) {
+          const hOut = toScreen(pt.x + pt.outX, pt.y + pt.outY, box);
+          if (Math.hypot(mx - hOut.x, my - hOut.y) < 11) {
+            pushUndo();
+            dragState = { type: 'handleOut', route: activeRoute, index: i, symmetric: !e.altKey };
+            return;
+          }
+        }
+      }
+
+      for (let i = 0; i < activeRoute.points.length; i++) {
+        const anchor = toScreen(activeRoute.points[i].x, activeRoute.points[i].y, box);
+        if (Math.hypot(mx - anchor.x, my - anchor.y) < 10) {
+          pushUndo();
+          dragState = { type: 'node', route: activeRoute, index: i, moved: false };
+          return;
+        }
+      }
+
+      if (activeTool === 'select') return;
+
+      const bTL = toScreen(0, 0, box);
+      const bBR = toScreen(1, 1, box);
+      if (mx < bTL.x || mx > bBR.x || my < bTL.y || my > bBR.y) return;
+
+      const rawNorm = toNormScreen(mx, my, geo);
+
+      if (activeTool === 'sketch') {
+        isFreehandDrawing = true;
+        rawSketchPoints = [rawNorm];
+        draw();
+        return;
+      }
+
+      if (activeTool === 'circle') {
+        pushUndo();
+        const center = alignCoords(rawNorm.x, rawNorm.y);
+        const kAspect = box.w / box.h;
+        const rxN = 0.22;
+        const ryCircle = rxN * kAspect;
+        const k = 0.5522847498;
+        const circleNodes = [
+          { x: center.x, y: center.y - ryCircle, inX: -rxN * k, inY: 0, outX: rxN * k, outY: 0 },
+          { x: center.x + rxN, y: center.y, inX: 0, inY: -ryCircle * k, outX: 0, outY: ryCircle * k },
+          { x: center.x, y: center.y + ryCircle, inX: rxN * k, inY: 0, outX: -rxN * k, outY: 0 },
+          { x: center.x - rxN, y: center.y, inX: 0, inY: ryCircle * k, outX: 0, outY: -ryCircle * k },
+          { x: center.x, y: center.y - ryCircle, inX: -rxN * k, inY: 0, outX: 0, outY: 0 }
+        ];
+        activeRoute.points = activeRoute.points.concat(circleNodes);
+        renderRoutesList();
+        draw();
+        return;
+      }
+
+      pushUndo();
+      const aligned = alignCoords(rawNorm.x, rawNorm.y);
+      const newPoint = { x: aligned.x, y: aligned.y, inX: 0, inY: 0, outX: 0, outY: 0 };
+      activeRoute.points.push(newPoint);
+      dragState = {
+        type: 'creatingNode',
+        route: activeRoute,
+        index: activeRoute.points.length - 1,
+        startPx: { x: mx, y: my },
+        hasDragged: false
+      };
+      renderRoutesList();
+      draw();
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const geo = getArenaGeometry();
+      const rawNorm = toNormScreen(mx, my, geo);
+
+      if (dragState) {
+        const pt = dragState.route.points[dragState.index];
+        if (!pt) return;
+
+        if (dragState.type === 'node') {
+          if (Math.hypot(mx - downInfo.mx, my - downInfo.my) > 4) dragState.moved = true;
+          const aligned = alignCoords(rawNorm.x, rawNorm.y);
+          pt.x = aligned.x;
+          pt.y = aligned.y;
+          draw();
+          return;
+        }
+        if (dragState.type === 'creatingNode') {
+          if (activeTool === 'straight') return;
+          const distPx = Math.hypot(mx - dragState.startPx.x, my - dragState.startPx.y);
+          if (distPx > 6 || dragState.hasDragged) {
+            dragState.hasDragged = true;
+            const w = screenToWorld(mx, my);
+            const dx = (w.x - geo.box.x) / geo.box.w - pt.x;
+            const dy = (w.y - geo.box.y) / geo.box.h - pt.y;
+            pt.outX = dx; pt.outY = dy;
+            pt.inX = -dx; pt.inY = -dy;
+            draw();
+          }
+          return;
+        }
+        if (dragState.type === 'handleOut') {
+          const w = screenToWorld(mx, my);
+          const dx = (w.x - geo.box.x) / geo.box.w - pt.x;
+          const dy = (w.y - geo.box.y) / geo.box.h - pt.y;
+          pt.outX = dx; pt.outY = dy;
+          if (dragState.symmetric) { pt.inX = -dx; pt.inY = -dy; }
+          draw();
+          return;
+        }
+        if (dragState.type === 'handleIn') {
+          const w = screenToWorld(mx, my);
+          const dx = (w.x - geo.box.x) / geo.box.w - pt.x;
+          const dy = (w.y - geo.box.y) / geo.box.h - pt.y;
+          pt.inX = dx; pt.inY = dy;
+          if (dragState.symmetric) { pt.outX = -dx; pt.outY = -dy; }
+          draw();
+          return;
+        }
+      }
+
+      if (isFreehandDrawing && activeTool === 'sketch') {
+        rawSketchPoints.push(rawNorm);
+        draw();
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (dragState && dragState.type === 'node' && !dragState.moved) {
+        const route = dragState.route;
+        const idx = dragState.index;
+        if (route && idx >= 0 && idx < route.points.length) {
+          route.points.splice(idx, 1);
+          renderRoutesList();
+          draw();
+        }
+      }
+      dragState = null;
+      downInfo = null;
+
+      if (isFreehandDrawing) {
+        isFreehandDrawing = false;
+        const activeRoute = getSelectedRoute();
+        if (activeRoute && rawSketchPoints.length > 2) {
+          pushUndo();
+          const simplified = simplifyPoints(rawSketchPoints, 0.03);
+          const alignedPts = simplified.map(pt => alignCoords(pt.x, pt.y));
+          const bezierNodes = convertPointsToSmoothBezier(alignedPts);
+          activeRoute.points = activeRoute.points.concat(bezierNodes);
+          renderRoutesList();
+        }
+        rawSketchPoints = [];
+        draw();
+      }
+    });
+
+    function convertPointsToSmoothBezier(pts) {
+      return pts.map((p, i) => {
+        const prev = pts[i - 1] || p;
+        const next = pts[i + 1] || p;
+        const tx = (next.x - prev.x) * 0.22;
+        const ty = (next.y - prev.y) * 0.22;
+        return {
+          x: p.x, y: p.y,
+          inX: i === 0 ? 0 : -tx,
+          inY: i === 0 ? 0 : -ty,
+          outX: i === pts.length - 1 ? 0 : tx,
+          outY: i === pts.length - 1 ? 0 : ty
+        };
+      });
+    }
+
+    window.addEventListener('click', (e) => {
+      if (!e.target.closest('.side-tool-wrap')) {
+        document.querySelectorAll('.side-flyout').forEach(m => m.classList.remove('open'));
+      }
+    });
+
+    function setTool(tool) {
+      activeTool = tool;
+      document.querySelectorAll('.side-btn').forEach(b => {
+        if (b.id !== 'sideSnapBtn') b.classList.remove('active');
+      });
+      if (tool === 'select') document.getElementById('tool-select').classList.add('active');
+      else if (tool === 'circle') document.getElementById('tool-circle').classList.add('active');
+      else if (tool === 'barrier') document.getElementById('tool-barrier').classList.add('active');
+      else document.getElementById('tool-pen').classList.add('active');
+
+      const labels = {
+        select: 'Режим: Перетаскивайте узлы; клик по точке — удалить',
+        pen: 'Перо: Клик — прямая, Зажать и потянуть — дуга',
+        straight: 'Режим: Только прямые отрезки',
+        sketch: 'Режим: Свободное рисование от руки',
+        circle: 'Режим: Ровный вольт (Кликните в центр)',
+        barrier: 'Барьер: Клик — первая точка, ещё клик — конец отрезка; клик по точке — удалить'
+      };
+      document.getElementById('activeToolBadge').textContent = labels[tool] || '';
+    }
+
+    function toggleSideFlyout(e, id) {
+      e.stopPropagation();
+      const target = document.getElementById(id);
+      const isOpen = target.classList.contains('open');
+      document.querySelectorAll('.side-flyout').forEach(m => m.classList.remove('open'));
+      if (!isOpen) target.classList.add('open');
+    }
+
+    function chooseSubTool(tool) {
+      setTool(tool);
+      document.querySelectorAll('#flyout-pen .flyout-option').forEach(el => el.classList.remove('selected'));
+      const optEl = document.getElementById('opt-' + tool);
+      if (optEl) optEl.classList.add('selected');
+      document.querySelectorAll('.side-flyout').forEach(m => m.classList.remove('open'));
+    }
+
+    function smoothActiveRoute() {
+      const r = getSelectedRoute();
+      if (!r || r.points.length < 2) return;
+      pushUndo();
+      const aligned = r.points.map(p => alignCoords(p.x, p.y));
+      r.points = convertPointsToSmoothBezier(aligned);
+      draw();
+    }
+
+    function deleteLastPoint() {
+      if (activeTool === 'barrier') {
+        const barriers = getBarriers();
+        if (barriers.length > 0) {
+          pushUndo();
+          const last = barriers[barriers.length - 1];
+          last.pop();
+          if (last.length === 0) barriers.pop();
+          draw();
+        }
+        return;
+      }
+      const r = getSelectedRoute();
+      if (r && r.points.length > 0) {
+        pushUndo();
+        r.points.pop();
+        renderRoutesList();
+        draw();
+      }
+      document.querySelectorAll('.side-flyout').forEach(m => m.classList.remove('open'));
+    }
+
+    function formatTime(sec) {
+      if (!isFinite(sec)) return '∞';
+      const total = Math.floor(sec);
+      const h = Math.floor(total / 3600);
+      const m = Math.floor((total % 3600) / 60);
+      const s = total % 60;
+      if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function effectiveDurationSec(route) {
+      const base = (typeof route.duration === 'number' && route.duration > 0) ? route.duration : 28;
+      const eff = gaitFactor(route.gait) * speedFactor(route.speed);
+      return Math.max(0.001, base / eff);
+    }
+
+    function getRouteProgressFraction(route) {
+      const totalDur = effectiveDurationSec(route);
+      const eff = gaitFactor(route.gait) * speedFactor(route.speed);
+      if (route.infinite) {
+        return ((progressSec * eff) % totalDur) / totalDur;
+      }
+      return Math.max(0, Math.min(1, (progressSec * eff) / totalDur));
+    }
+
+    // Пересчёт progressSec при смене аллюра/скорости, чтобы стрелка не сбрасывалась в начало
+    function preserveRouteProgress(route, oldGait, oldSpeed) {
+      const oldEff = gaitFactor(oldGait) * speedFactor(oldSpeed);
+      const newEff = gaitFactor(route.gait) * speedFactor(route.speed);
+      const totalDur = effectiveDurationSec(route);
+      // Доля маршрута до смены
+      let frac;
+      if (route.infinite) {
+        const cycleDur = totalDur;
+        frac = ((progressSec * oldEff) % cycleDur) / cycleDur;
+        const cycleCount = Math.floor((progressSec * oldEff) / cycleDur);
+        progressSec = (cycleCount * totalDur + frac * totalDur) / newEff;
+      } else {
+        frac = Math.max(0, Math.min(1, (progressSec * oldEff) / totalDur));
+        progressSec = (frac * totalDur) / newEff;
+      }
+    }
+
+    function computeMaxDuration() {
+      let maxD = 28;
+      getRoutes().forEach(r => {
+        if (r.infinite) return;
+        const d = effectiveDurationSec(r);
+        if (d > maxD) maxD = d;
+      });
+      const hasInfinite = getRoutes().some(r => r.infinite);
+      if (hasInfinite) return Math.max(maxD, 3600);
+      return maxD;
+    }
+
+    function updateTimelineRange() {
+      const slider = document.getElementById('timelineSlider');
+      const maxD = computeMaxDuration();
+      slider.max = String(maxD);
+      if (progressSec > maxD) progressSec = maxD;
+      slider.value = String(progressSec);
+      updateTimeReadout();
+    }
+
+    function updateTimeReadout() {
+      const readout = document.getElementById('timeReadout');
+      if (!readout) return;
+      const maxD = parseFloat(document.getElementById('timelineSlider').max) || 0;
+      const active = getSelectedRoute();
+      const inf = active && active.infinite;
+      readout.textContent = inf
+        ? `${formatTime(progressSec)} / ∞`
+        : `${formatTime(progressSec)} / ${formatTime(maxD)}`;
+    }
+
+    function renderRoutesList() {
+      const container = document.getElementById('routesList');
+      container.innerHTML = '';
+      getRoutes().forEach(r => {
+        const row = document.createElement('div');
+        row.className = 'route-row' + (r.id === selectedRouteId ? ' selected' : '');
+        row.onclick = (e) => {
+          if (e.target.closest('button') || e.target.closest('select') || e.target.closest('input') || e.target.classList.contains('color-swatch')) return;
+          selectedRouteId = r.id;
+          renderRoutesList();
+          updateTimelineRange();
+          draw();
+        };
+
+        const gaitOptions = GAITS.map(g =>
+          `<option value="${g.value}" ${(r.gait || 'walk') === g.value ? 'selected' : ''}>${g.label}</option>`
+        ).join('');
+        const speedOptions = SPEEDS.map(s =>
+          `<option value="${s.value}" ${(r.speed || 'working') === s.value ? 'selected' : ''}>${s.label}</option>`
+        ).join('');
+        const effDur = effectiveDurationSec(r);
+        const durValue = (typeof r.duration === 'number' && r.duration > 0) ? r.duration : 28;
+
+        row.innerHTML = `
+          <div class="route-top">
+            <div class="color-swatch" style="background:${r.color}" title="Сменить цвет" onclick="cycleColor(${r.id})"></div>
+            <div class="route-info" ondblclick="renameRoute(${r.id})" title="Двойной клик для переименования">
+              <div class="route-name">${r.name}</div>
+              <div class="route-time">${r.infinite ? '∞' : formatTime(effDur)} • точек: ${r.points.length}</div>
+            </div>
+            <div class="route-btns">
+              <button title="Переименовать" onclick="renameRoute(${r.id})">✎</button>
+              <button title="Скрыть/показать" onclick="toggleVisibility(${r.id})">${r.visible ? '👁' : '🚫'}</button>
+              <button title="Удалить маршрут" onclick="deleteRoute(${r.id})">✕</button>
+            </div>
+          </div>
+          <div class="route-meta">
+            <select title="Аллюр" onchange="setGait(${r.id}, this.value)">${gaitOptions}</select>
+            <select title="Скорость" onchange="setSpeed(${r.id}, this.value)">${speedOptions}</select>
+          </div>
+          <div class="route-duration-row">
+            <span>Длит., с:</span>
+            <input type="number" min="1" step="1" value="${durValue}" onchange="setDuration(${r.id}, this.value)" ${r.infinite ? 'disabled' : ''} />
+            <button class="infinity-btn" title="Бесконечная длительность" onclick="toggleInfinite(${r.id})">${r.infinite ? '∞ ВКЛ' : '∞'}</button>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+      updateTimeReadout();
+    }
+
+    function setGait(id, val) {
+      const r = getRoutes().find(x => x.id === id);
+      if (!r) return;
+      pushUndo();
+      const oldGait = r.gait || 'walk';
+      const oldSpeed = r.speed || 'working';
+      r.gait = val;
+      preserveRouteProgress(r, oldGait, oldSpeed);
+      renderRoutesList(); updateTimelineRange(); draw();
+    }
+    function setSpeed(id, val) {
+      const r = getRoutes().find(x => x.id === id);
+      if (!r) return;
+      pushUndo();
+      const oldGait = r.gait || 'walk';
+      const oldSpeed = r.speed || 'working';
+      r.speed = val;
+      preserveRouteProgress(r, oldGait, oldSpeed);
+      renderRoutesList(); updateTimelineRange(); draw();
+    }
+    function setDuration(id, val) {
+      const r = getRoutes().find(x => x.id === id);
+      if (!r) return;
+      const num = parseFloat(val);
+      if (!isFinite(num) || num <= 0) return;
+      pushUndo();
+      r.duration = num;
+      r.infinite = false;
+      renderRoutesList(); updateTimelineRange(); draw();
+    }
+    function toggleInfinite(id) {
+      const r = getRoutes().find(x => x.id === id);
+      if (!r) return;
+      pushUndo();
+      r.infinite = !r.infinite;
+      renderRoutesList(); updateTimelineRange(); draw();
+    }
+
+    function addRoute() {
+      const scheme = getActiveScheme();
+      if (!scheme) return;
+      pushUndo();
+      const id = Date.now();
+      const color = pastelColors[scheme.routes.length % pastelColors.length];
+      scheme.routes.push({
+        id,
+        name: `Всадник ${scheme.routes.length + 1}`,
+        color, visible: true, duration: 28, infinite: false,
+        gait: 'walk', speed: 'working', points: []
+      });
+      selectedRouteId = id;
+      renderRoutesList(); updateTimelineRange(); draw();
+    }
+    function cycleColor(id) {
+      const r = getRoutes().find(x => x.id === id);
+      if (!r) return;
+      pushUndo();
+      const idx = pastelColors.indexOf(r.color);
+      r.color = pastelColors[(idx + 1) % pastelColors.length];
+      renderRoutesList(); draw();
+    }
+    function renameRoute(id) {
+      const r = getRoutes().find(x => x.id === id);
+      if (!r) return;
+      const next = prompt('Имя всадника:', r.name);
+      if (next && next.trim()) { pushUndo(); r.name = next.trim(); renderRoutesList(); }
+    }
+    function toggleVisibility(id) {
+      const r = getRoutes().find(x => x.id === id);
+      if (r) { pushUndo(); r.visible = !r.visible; renderRoutesList(); updateTimelineRange(); draw(); }
+    }
+    function deleteRoute(id) {
+      const scheme = getActiveScheme();
+      if (!scheme) return;
+      pushUndo();
+      if (scheme.routes.length === 1) {
+        scheme.routes[0].points = [];
+        selectedRouteId = scheme.routes[0].id;
+      } else {
+        scheme.routes = scheme.routes.filter(r => r.id !== id);
+        if (selectedRouteId === id) selectedRouteId = scheme.routes[0].id;
+      }
+      renderRoutesList(); updateTimelineRange(); draw();
+    }
+    function clearSelectedPoints() {
+      if (activeTool === 'barrier') {
+        const barriers = getBarriers();
+        if (barriers.length) {
+          pushUndo();
+          const scheme = getActiveScheme();
+          if (scheme) scheme.barriers = [];
+          draw();
+        }
+        return;
+      }
+      const r = getSelectedRoute();
+      if (r) { pushUndo(); r.points = []; renderRoutesList(); draw(); }
+    }
+
+    function toggleLetters() {
+      showDressageLetters = !showDressageLetters;
+      document.getElementById('btnLetters').classList.toggle('active', showDressageLetters);
+      draw();
+    }
+    function toggleCenterMarkers() {
+      showCenterMarkers = !showCenterMarkers;
+      document.querySelectorAll('.side-flyout').forEach(m => m.classList.remove('open'));
+      draw();
+    }
+    function toggleSurface() {
+      useTexturedArena = !useTexturedArena;
+      document.getElementById('btnTexture').classList.toggle('active', useTexturedArena);
+      draw();
+    }
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      document.getElementById('playIcon').innerHTML = isPlaying ? '❚❚' : '▶';
+      if (isPlaying) {
+        lastFrameTime = performance.now();
+        requestAnimationFrame(animateLoop);
+      } else lastFrameTime = null;
+    }
+    function resetPlayback() {
+      isPlaying = false; lastFrameTime = null; progressSec = 0;
+      document.getElementById('timelineSlider').value = 0;
+      document.getElementById('playIcon').innerHTML = '▶';
+      updateTimeReadout();
+      draw();
+    }
+    function onScrub(val) {
+      progressSec = parseFloat(val) || 0;
+      updateTimeReadout();
+      draw();
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen();
+    }
+
+    function exportRoutes() {
+      const scheme = getActiveScheme();
+      const payload = { scheme: scheme ? scheme.name : 'Схема', orientation, routes: getRoutes(), barriers: getBarriers() };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'rideful-arena.json';
+      a.click();
+    }
+
+    function importRoutes(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          pushUndo();
+          const scheme = getActiveScheme();
+          if (Array.isArray(parsed)) {
+            if (scheme) scheme.routes = parsed;
+          } else if (parsed && Array.isArray(parsed.routes)) {
+            if (scheme) {
+              if (parsed.scheme) scheme.name = parsed.scheme;
+              scheme.routes = parsed.routes;
+              if (Array.isArray(parsed.barriers)) scheme.barriers = parsed.barriers;
+            }
+            if (parsed.orientation === 'vertical' || parsed.orientation === 'horizontal') {
+              orientation = parsed.orientation;
+              const lbl = document.getElementById('arenaLabel');
+              if (lbl) lbl.textContent = orientation === 'vertical' ? 'Arena 20×60' : 'Arena 60×20';
+            }
+          }
+          const routesNow = getRoutes();
+          selectedRouteId = routesNow.length ? routesNow[0].id : null;
+          renderSchemeSelect(); renderRoutesList(); updateTimelineRange(); draw();
+        } catch (err) { alert('Ошибка чтения JSON файла'); }
+        e.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      const tag = document.activeElement.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+      if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); deleteLastPoint(); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+      if (e.key === '0') { resetZoom(); }
+    });
+
+    function animateLoop(now) {
+      if (!isPlaying) return;
+      if (lastFrameTime === null) lastFrameTime = now;
+      const dt = (now - lastFrameTime) / 1000;
+      lastFrameTime = now;
+
+      progressSec += dt;
+
+      const maxD = parseFloat(document.getElementById('timelineSlider').max) || 0;
+      const anyInfinite = getRoutes().some(r => r.infinite && r.visible);
+
+      if (!anyInfinite && progressSec >= maxD) {
+        progressSec = maxD;
+        document.getElementById('timelineSlider').value = String(progressSec);
+        updateTimeReadout();
+        draw();
+        togglePlay();
+        return;
+      }
+
+      if (progressSec > maxD) {
+        if (anyInfinite) {
+          const newMax = Math.max(maxD, progressSec + 60);
+          document.getElementById('timelineSlider').max = String(newMax);
+        } else {
+          progressSec = maxD;
+        }
+      }
+
+      document.getElementById('timelineSlider').value = String(progressSec);
+      updateTimeReadout();
+      draw();
+      requestAnimationFrame(animateLoop);
+    }
+
+    renderSchemeSelect();
+    renderRoutesList();
+    resizeCanvas();
+    updateZoomBadge();
+    updateTimelineRange();
+  </script>
+</body>
+</html>
