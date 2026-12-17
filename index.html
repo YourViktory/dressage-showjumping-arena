@@ -12,13 +12,19 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: #000000;
+    }
+
     body {
-      background-color: #000000;
-      color: #f5f5f5;
-      height: 100vh;
       display: flex;
       flex-direction: column;
-      overflow: hidden;
+      color: #f5f5f5;
     }
 
     .topbar {
@@ -92,8 +98,10 @@
     }
 
     .workspace {
-      flex: 1;
+      flex: 1 1 auto;
       display: flex;
+      width: 100%;
+      min-height: 0;
       overflow: hidden;
       position: relative;
     }
@@ -108,6 +116,7 @@
       padding: 12px 0;
       gap: 10px;
       z-index: 20;
+      flex-shrink: 0;
     }
 
     .side-tool-wrap { position: relative; }
@@ -164,11 +173,13 @@
     .flyout-option.selected { background: #f472b6; color: #ffffff; }
 
     .arena-area {
-      flex: 1;
+      flex: 1 1 auto;
       display: flex;
       flex-direction: column;
       position: relative;
       background: #000000;
+      min-width: 0;
+      min-height: 0;
     }
 
     .status-bar {
@@ -188,17 +199,19 @@
     }
 
     #arenaWrapper {
-      flex: 1;
+      flex: 1 1 auto;
       width: 100%;
       height: 100%;
+      min-width: 0;
+      min-height: 0;
       position: relative;
       overflow: hidden;
     }
 
     #arenaCanvas {
       display: block;
-      width: 100%;
-      height: 100%;
+      width: 100% !important;
+      height: 100% !important;
       cursor: crosshair;
     }
 
@@ -674,7 +687,6 @@
     let rawSketchPoints = [];
     let downInfo = null;
 
-    // Барьеры: массив массивов точек {x,y} в нормализованных координатах
     let schemes = [
       {
         id: 'scheme-default',
@@ -688,6 +700,7 @@
             visible: true,
             duration: 28,
             infinite: false,
+            routePos: 0,
             gait: 'walk',
             speed: 'working',
             points: [
@@ -1026,12 +1039,16 @@
     function resizeCanvas() {
       const rect = wrapper.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
+      canvas.width = Math.max(1, rect.width * dpr);
+      canvas.height = Math.max(1, rect.height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       draw();
     }
     window.addEventListener('resize', resizeCanvas);
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(() => resizeCanvas());
+      ro.observe(wrapper);
+    }
 
     function alignCoords(nx, ny) {
       if (!gridIsSnap()) return { x: nx, y: ny };
@@ -1254,7 +1271,7 @@
 
     function drawBarriers(box) {
       const barriers = getBarriers();
-      barriers.forEach((barrier, bIdx) => {
+      barriers.forEach((barrier) => {
         if (!barrier || barrier.length === 0) return;
         if (barrier.length >= 2) {
           ctx.beginPath();
@@ -1268,8 +1285,7 @@
           ctx.lineJoin = 'round';
           ctx.stroke();
         }
-        // Точки на концах
-        barrier.forEach((pt, idx) => {
+        barrier.forEach((pt) => {
           const sp = toScreen(pt.x, pt.y, box);
           ctx.beginPath();
           ctx.arc(sp.x, sp.y, 5, 0, Math.PI * 2);
@@ -1350,8 +1366,6 @@
       ctx.restore();
 
       drawDressageMarkers(box);
-
-      // Барьеры (под маршрутами)
       drawBarriers(box);
 
       if (isFreehandDrawing && rawSketchPoints.length > 1) {
@@ -1416,18 +1430,15 @@
       });
 
       // ===== Проход 2: стрелки поверх всех линий =====
+      // Позиция стрелки хранится как доля маршрута routePos (0..1) и не зависит от скорости
       getRoutes().forEach(route => {
         if (!route.visible || route.points.length === 0) return;
         const polyline = buildUniformBezierPolyline(route.points, box);
-        const totalDur = effectiveDurationSec(route);
-        const eff = gaitFactor(route.gait) * speedFactor(route.speed);
-        let routeProg;
-        if (route.infinite) {
-          const cyc = ((progressSec * eff) % totalDur) / totalDur;
-          routeProg = cyc;
-        } else {
-          routeProg = Math.max(0, Math.min(1, (progressSec * eff) / totalDur));
-        }
+
+        const routeProg = route.infinite
+          ? ((route.routePos || 0) % 1 + 1) % 1
+          : Math.max(0, Math.min(1, route.routePos || 0));
+
         const pose = getPoseAtProgress(polyline, routeProg);
         if (pose) drawNavigatorArrow(pose.x, pose.y, pose.angle, route.color);
       });
@@ -1443,13 +1454,11 @@
 
       downInfo = { mx, my };
 
-      // Барьер
       if (activeTool === 'barrier') {
         const bTL = toScreen(0, 0, box);
         const bBR = toScreen(1, 1, box);
         if (mx < bTL.x || mx > bBR.x || my < bTL.y || my > bBR.y) return;
 
-        // Проверка клика по существующим концам барьеров — удалить
         const barriers = getBarriers();
         for (let bi = 0; bi < barriers.length; bi++) {
           const barrier = barriers[bi];
@@ -1465,7 +1474,6 @@
           }
         }
 
-        // Добавляем новую точку барьера: если есть незавершённый (последний с 1 точкой) — продолжаем, иначе новый
         pushUndo();
         const rawNorm = toNormScreen(mx, my, geo);
         const aligned = alignCoords(rawNorm.x, rawNorm.y);
@@ -1756,33 +1764,6 @@
       return Math.max(0.001, base / eff);
     }
 
-    function getRouteProgressFraction(route) {
-      const totalDur = effectiveDurationSec(route);
-      const eff = gaitFactor(route.gait) * speedFactor(route.speed);
-      if (route.infinite) {
-        return ((progressSec * eff) % totalDur) / totalDur;
-      }
-      return Math.max(0, Math.min(1, (progressSec * eff) / totalDur));
-    }
-
-    // Пересчёт progressSec при смене аллюра/скорости, чтобы стрелка не сбрасывалась в начало
-    function preserveRouteProgress(route, oldGait, oldSpeed) {
-      const oldEff = gaitFactor(oldGait) * speedFactor(oldSpeed);
-      const newEff = gaitFactor(route.gait) * speedFactor(route.speed);
-      const totalDur = effectiveDurationSec(route);
-      // Доля маршрута до смены
-      let frac;
-      if (route.infinite) {
-        const cycleDur = totalDur;
-        frac = ((progressSec * oldEff) % cycleDur) / cycleDur;
-        const cycleCount = Math.floor((progressSec * oldEff) / cycleDur);
-        progressSec = (cycleCount * totalDur + frac * totalDur) / newEff;
-      } else {
-        frac = Math.max(0, Math.min(1, (progressSec * oldEff) / totalDur));
-        progressSec = (frac * totalDur) / newEff;
-      }
-    }
-
     function computeMaxDuration() {
       let maxD = 28;
       getRoutes().forEach(r => {
@@ -1870,20 +1851,14 @@
       const r = getRoutes().find(x => x.id === id);
       if (!r) return;
       pushUndo();
-      const oldGait = r.gait || 'walk';
-      const oldSpeed = r.speed || 'working';
       r.gait = val;
-      preserveRouteProgress(r, oldGait, oldSpeed);
       renderRoutesList(); updateTimelineRange(); draw();
     }
     function setSpeed(id, val) {
       const r = getRoutes().find(x => x.id === id);
       if (!r) return;
       pushUndo();
-      const oldGait = r.gait || 'walk';
-      const oldSpeed = r.speed || 'working';
       r.speed = val;
-      preserveRouteProgress(r, oldGait, oldSpeed);
       renderRoutesList(); updateTimelineRange(); draw();
     }
     function setDuration(id, val) {
@@ -1913,7 +1888,7 @@
       scheme.routes.push({
         id,
         name: `Всадник ${scheme.routes.length + 1}`,
-        color, visible: true, duration: 28, infinite: false,
+        color, visible: true, duration: 28, infinite: false, routePos: 0,
         gait: 'walk', speed: 'working', points: []
       });
       selectedRouteId = id;
@@ -1991,6 +1966,7 @@
     }
     function resetPlayback() {
       isPlaying = false; lastFrameTime = null; progressSec = 0;
+      getRoutes().forEach(r => { r.routePos = 0; });
       document.getElementById('timelineSlider').value = 0;
       document.getElementById('playIcon').innerHTML = '▶';
       updateTimeReadout();
@@ -1998,6 +1974,11 @@
     }
     function onScrub(val) {
       progressSec = parseFloat(val) || 0;
+      const r = getSelectedRoute();
+      if (r) {
+        const total = effectiveDurationSec(r);
+        r.routePos = total > 0 ? Math.max(0, Math.min(1, progressSec / total)) : 0;
+      }
       updateTimeReadout();
       draw();
     }
@@ -2064,12 +2045,28 @@
       const dt = (now - lastFrameTime) / 1000;
       lastFrameTime = now;
 
-      progressSec += dt;
+      getRoutes().forEach(r => {
+        if (!r.visible) return;
+        const baseDur = (typeof r.duration === 'number' && r.duration > 0) ? r.duration : 28;
+        const eff = gaitFactor(r.gait) * speedFactor(r.speed);
+        const step = dt * eff / baseDur;
+        r.routePos = (r.routePos || 0) + step;
+        if (!r.infinite && r.routePos >= 1) r.routePos = 1;
+      });
+
+      const active = getSelectedRoute() || getRoutes()[0];
+      if (active) {
+        const baseDur = (typeof active.duration === 'number' && active.duration > 0) ? active.duration : 28;
+        const eff = gaitFactor(active.gait) * speedFactor(active.speed);
+        progressSec = (active.routePos || 0) * baseDur / eff;
+      } else {
+        progressSec = 0;
+      }
 
       const maxD = parseFloat(document.getElementById('timelineSlider').max) || 0;
       const anyInfinite = getRoutes().some(r => r.infinite && r.visible);
 
-      if (!anyInfinite && progressSec >= maxD) {
+      if (!anyInfinite && active && active.routePos >= 1) {
         progressSec = maxD;
         document.getElementById('timelineSlider').value = String(progressSec);
         updateTimeReadout();
@@ -2082,8 +2079,6 @@
         if (anyInfinite) {
           const newMax = Math.max(maxD, progressSec + 60);
           document.getElementById('timelineSlider').max = String(newMax);
-        } else {
-          progressSec = maxD;
         }
       }
 
