@@ -1026,14 +1026,14 @@
       const w = toWorld(nx, ny, box);
       return worldToScreen(w.x, w.y);
     }
+
+    // Нормализация относительно выездкового плаца, но БЕЗ обрезания,
+    // чтобы можно было ставить точки по всей площади грунта (outer)
     function toNormScreen(sx, sy, geo) {
       const w = screenToWorld(sx, sy);
       const nx = (w.x - geo.box.x) / geo.box.w;
       const ny = (w.y - geo.box.y) / geo.box.h;
-      return {
-        x: Math.max(geo.boundsNorm.minX, Math.min(geo.boundsNorm.maxX, nx)),
-        y: Math.max(geo.boundsNorm.minY, Math.min(geo.boundsNorm.maxY, ny))
-      };
+      return { x: nx, y: ny };
     }
 
     function resizeCanvas() {
@@ -1430,7 +1430,6 @@
       });
 
       // ===== Проход 2: стрелки поверх всех линий =====
-      // Позиция стрелки хранится как доля маршрута routePos (0..1) и не зависит от скорости
       getRoutes().forEach(route => {
         if (!route.visible || route.points.length === 0) return;
         const polyline = buildUniformBezierPolyline(route.points, box);
@@ -1450,14 +1449,16 @@
       const mx = e.clientX - rect.left;
       const my = e.clientY - rect.top;
       const geo = getArenaGeometry();
-      const { box } = geo;
+      const { outer, box } = geo;
 
       downInfo = { mx, my };
 
+      // Проверка попадания во внешний манеж (весь грунт)
+      const oTL = worldToScreen(outer.x, outer.y);
+      const oBR = worldToScreen(outer.x + outer.w, outer.y + outer.h);
+
       if (activeTool === 'barrier') {
-        const bTL = toScreen(0, 0, box);
-        const bBR = toScreen(1, 1, box);
-        if (mx < bTL.x || mx > bBR.x || my < bTL.y || my > bBR.y) return;
+        if (mx < oTL.x || mx > oBR.x || my < oTL.y || my > oBR.y) return;
 
         const barriers = getBarriers();
         for (let bi = 0; bi < barriers.length; bi++) {
@@ -1522,9 +1523,8 @@
 
       if (activeTool === 'select') return;
 
-      const bTL = toScreen(0, 0, box);
-      const bBR = toScreen(1, 1, box);
-      if (mx < bTL.x || mx > bBR.x || my < bTL.y || my > bBR.y) return;
+      // Теперь разрешаем ставить точки по всей площади внешнего манежа
+      if (mx < oTL.x || mx > oBR.x || my < oTL.y || my > oBR.y) return;
 
       const rawNorm = toNormScreen(mx, my, geo);
 
