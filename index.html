@@ -447,6 +447,7 @@
       <button onclick="exportRoutes()">↓ Экспорт (JSON)</button>
       <button onclick="document.getElementById('importFile').click()">↑ Импорт (JSON)</button>
       <input type="file" id="importFile" accept=".json" style="display:none" onchange="importRoutes(event)" />
+      <button id="btnRecordVideo" onclick="recordVideo()" title="Скачать видео маршрута (без интерфейса)">🎬 Видео</button>
       <button onclick="toggleFullscreen()">⛶</button>
     </div>
   </header>
@@ -679,6 +680,7 @@
     let isPlaying = false;
     let progressSec = 0;
     let lastFrameTime = null;
+    let isRecording = false;
 
     let orientation = 'vertical';
 
@@ -1027,8 +1029,6 @@
       return worldToScreen(w.x, w.y);
     }
 
-    // Нормализация относительно выездкового плаца, но БЕЗ обрезания,
-    // чтобы можно было ставить точки по всей площади грунта (outer)
     function toNormScreen(sx, sy, geo) {
       const w = screenToWorld(sx, sy);
       const nx = (w.x - geo.box.x) / geo.box.w;
@@ -1398,7 +1398,7 @@
           ctx.stroke();
         }
 
-        if (isSelected) {
+        if (isSelected && !isRecording) {
           route.points.forEach(pt => {
             const anchor = toScreen(pt.x, pt.y, box);
             const hasIn = Math.abs(pt.inX || 0) > 1e-4 || Math.abs(pt.inY || 0) > 1e-4;
@@ -1443,8 +1443,176 @@
       });
     }
 
+    // ==== Запись видео (без интерфейса) ====
+    async function recordVideo() {
+      if (isRecording) return;
+      if (!canvas.captureStream || typeof MediaRecorder === 'undefined') {
+        alert('Ваш браузер не поддерживает запись видео с canvas.');
+        return;
+      }
+
+      const fps = 60;
+      const stream = canvas.captureStream(fps);
+
+      // Выбор MIME-типа: предпочитаем MP4, если поддерживается, иначе WebM
+      const mimeCandidates = [
+        'video/mp4;codecs=avc1.42E01E',
+        'video/mp4',
+        'video/webm;codecs=vp9',
+        'video/webm;codecs=vp8',
+        'video/webm'
+      ];
+      let mimeType = '';
+      for (const m of mimeCandidates) {
+        if (MediaRecorder.isTypeSupported(m)) { mimeType = m; break; }
+      }
+      if (!mimeType) {
+        alert('Браузер не поддерживает подходящий формат видео.');
+        return;
+      }
+
+      const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 8000000 });
+      const chunks = [];
+      recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+
+      const wasPlaying = isPlaying;
+      isRecording = true;
+      document.getElementById('btnRecordVideo').disabled = true;
+      document.getElementById('btnRecordVideo').textContent = '● Запись...';
+
+      // Сброс позиций в начало
+      resetPlayback();
+
+      recorder.onstop = () => {
+        isRecording = false;
+        document.getElementById('btnRecordVideo').disabled = false;
+        document.getElementById('btnRecordVideo').textContent = '🎬 Видео';
+
+        const blob = new Blob(chunks, { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+        a.download = `rideful-route.${ext}`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+        if (wasPlaying) togglePlay();
+      };
+
+      // Запускаем запись и анимацию
+      recorder.start(100);
+      isPlaying = true;
+      document.getElementById('playIcon').innerHTML = '❚❚';
+      lastFrameTime = performance.now();
+      requestAnimationFrame(recordLoop);
+    }
+
+    function recordLoop(now) {
+      if (!isRecording) return;
+      if (lastFrameTime === null) lastFrameTime = now;
+      const dt = (now - lastFrameTime) / 1000;
+      lastFrameTime = now;
+
+      getRoutes().forEach(r => {
+        if (!r.visible) return;
+        const baseDur = (typeof r.duration === 'number' && r.duration > 0) ? r.duration : 28;
+        const eff = gaitFactor(r.gait) * speedFactor(r.speed);
+        const step = dt * eff / baseDur;
+        r.routePos = (r.routePos || 0) + step;
+        if (!r.infinite && r.routePos >= 1) r.routePos = 1;
+      });
+
+      // Синхронизируем прогресс по выбранному всаднику
+      const active = getSelectedRoute() || getRoutes()[0];
+      if (active) {
+        const baseDur = (typeof active.duration === 'number' && active.duration > 0) ? active.duration : 28;
+        const eff = gaitFactor(active.gait) * speedFactor(active.speed);
+        progressSec = (active.routePos || 0) * baseDur / eff;
+      }
+
+      draw();
+
+      const allDone = getRoutes().every(r => !r.visible || r.infinite || (r.routePos || 0) >= 1);
+      if (allDone) {
+        isRecording = false;
+        isPlaying = false;
+        document.getElementById('playIcon').innerHTML = '▶';
+        if (window._activeRecorder && window._activeRecorder.state !== 'inactive') {
+          window._activeRecorder.stop();
+        }
+        return;
+      }
+
+      requestAnimationFrame(recordLoop);
+    }
+
+    // сохраним ссылку на активный рекордер для остановки из recordLoop
+    const _origRecordVideo = recordVideo;
+    recordVideo = function() {
+      if (!canvas.captureStream || typeof MediaRecorder === 'undefined') {
+        alert('Ваш браузер не поддерживает запись видео с canvas.');
+        return;
+      }
+
+      const fps = 60;
+      const stream = canvas.captureStream(fps);
+
+      const mimeCandidates = [
+        'video/mp4;codecs=avc1.42E01E',
+        'video/mp4',
+        'video/webm;codecs=vp9',
+        'video/webm;codecs=vp8',
+        'video/webm'
+      ];
+      let mimeType = '';
+      for (const m of mimeCandidates) {
+        if (MediaRecorder.isTypeSupported(m)) { mimeType = m; break; }
+      }
+      if (!mimeType) {
+        alert('Браузер не поддерживает подходящий формат видео.');
+        return;
+      }
+
+      const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 8000000 });
+      window._activeRecorder = recorder;
+      const chunks = [];
+      recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+
+      const wasPlaying = isPlaying;
+      isRecording = true;
+      document.getElementById('btnRecordVideo').disabled = true;
+      document.getElementById('btnRecordVideo').textContent = '● Запись...';
+
+      resetPlayback();
+
+      recorder.onstop = () => {
+        isRecording = false;
+        document.getElementById('btnRecordVideo').disabled = false;
+        document.getElementById('btnRecordVideo').textContent = '🎬 Видео';
+
+        const blob = new Blob(chunks, { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+        a.download = `rideful-route.${ext}`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+        if (wasPlaying) togglePlay();
+      };
+
+      recorder.start(100);
+      isPlaying = true;
+      document.getElementById('playIcon').innerHTML = '❚❚';
+      lastFrameTime = performance.now();
+      requestAnimationFrame(recordLoop);
+    };
+
     // ==== Взаимодействие ====
     canvas.addEventListener('mousedown', (e) => {
+      if (isRecording) return;
       const rect = canvas.getBoundingClientRect();
       const mx = e.clientX - rect.left;
       const my = e.clientY - rect.top;
@@ -1453,7 +1621,6 @@
 
       downInfo = { mx, my };
 
-      // Проверка попадания во внешний манеж (весь грунт)
       const oTL = worldToScreen(outer.x, outer.y);
       const oBR = worldToScreen(outer.x + outer.w, outer.y + outer.h);
 
@@ -1523,7 +1690,6 @@
 
       if (activeTool === 'select') return;
 
-      // Теперь разрешаем ставить точки по всей площади внешнего манежа
       if (mx < oTL.x || mx > oBR.x || my < oTL.y || my > oBR.y) return;
 
       const rawNorm = toNormScreen(mx, my, geo);
@@ -1571,6 +1737,7 @@
     });
 
     window.addEventListener('mousemove', (e) => {
+      if (isRecording) return;
       const rect = canvas.getBoundingClientRect();
       const mx = e.clientX - rect.left;
       const my = e.clientY - rect.top;
@@ -1630,6 +1797,7 @@
     });
 
     window.addEventListener('mouseup', () => {
+      if (isRecording) return;
       if (dragState && dragState.type === 'node' && !dragState.moved) {
         const route = dragState.route;
         const idx = dragState.index;
@@ -1957,6 +2125,7 @@
     }
 
     function togglePlay() {
+      if (isRecording) return;
       isPlaying = !isPlaying;
       document.getElementById('playIcon').innerHTML = isPlaying ? '❚❚' : '▶';
       if (isPlaying) {
@@ -1973,6 +2142,7 @@
       draw();
     }
     function onScrub(val) {
+      if (isRecording) return;
       progressSec = parseFloat(val) || 0;
       const r = getSelectedRoute();
       if (r) {
@@ -2040,7 +2210,7 @@
     });
 
     function animateLoop(now) {
-      if (!isPlaying) return;
+      if (!isPlaying || isRecording) return;
       if (lastFrameTime === null) lastFrameTime = now;
       const dt = (now - lastFrameTime) / 1000;
       lastFrameTime = now;
